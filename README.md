@@ -1,4 +1,4 @@
-# Mini FinSight — Financial Document Intelligence Agent
+# Mini FinSight : Financial Document Intelligence Agent
 
 Mini FinSight is a document-grounded assistant for answering questions about the Alpha Traders Pvt Ltd and Beta Foods Ltd financial reports. It combines retrieval-augmented generation (RAG), a LangGraph workflow, a persistent Chroma vector store, and Python financial calculations.
 
