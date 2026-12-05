@@ -24,8 +24,6 @@ Mini FinSight is a small AI application I built to explore financial reports and
 
 Python · LangChain · LangGraph · ChromaDB · Sentence Transformers · Google Gemini · Streamlit · Pytest
 
-`pyproject.toml` keeps application dependencies in the default runtime set, Streamlit in the optional `ui` extra, and Pytest plus wheel-building tools in the `dev` extra. Install both extras to run the full test suite and the UI.
-
 ## Architecture and workflow
 
 ```mermaid
