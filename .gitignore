@@ -1,0 +1,56 @@
+# Local secrets and environment files
+.env
+.env.*
+*.env
+*.env.*
+!.env.example
+.envrc
+
+# Python environments and generated files
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Test, lint, and coverage output
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+
+# Chroma persistence data
+data/chroma_db/
+**/chroma_db/
+chroma.sqlite3*
+
+# Build and packaging output
+build/
+dist/
+.eggs/
+pip-wheel-metadata/
+
+# IDE workspace files (retain shareable VS Code settings and extensions)
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+*.code-workspace
+*.suo
+*.user
+
+# Operating-system and editor temporary files
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+*.swp
+*.swo
+*~
+*.tmp

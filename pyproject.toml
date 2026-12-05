@@ -1,0 +1,48 @@
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mini-finsight"
+version = "0.1.0"
+description = "Financial document intelligence agent using RAG and LangGraph"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "langgraph",
+    "langchain-core",
+    "langchain-text-splitters",
+    "langchain-chroma",
+    "langchain-huggingface",
+    "langchain-google-genai",
+    "chromadb",
+    "sentence-transformers",
+    "langchain-openai",
+    "python-dotenv",
+    "pydantic",
+]
+
+[project.optional-dependencies]
+dev = [
+    "build",
+    "pytest",
+    "pytest-cov",
+]
+ui = [
+    "streamlit",
+]
+
+[tool.setuptools]
+py-modules = [
+    "calculations",
+    "config",
+    "graph",
+    "ingestion",
+    "streamlit_app",
+    "vector_store",
+    "verify_retrieval",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
