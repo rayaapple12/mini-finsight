@@ -5,12 +5,19 @@ Mini FinSight is a small AI application I built to explore financial reports and
 ## Features
 
 -Ask questions about financial reports using AI.
+
 -Compare company revenue, profit and profit margins.
+
 -Retrieve relevant report sections using ChromaDB.
+
 -Use LangGraph to manage the question-answering workflow.
+
 -View supporting report passages behind AI answers.
+
 -Interactive dashboard with financial metrics and insights.
+
 -Returns Information not available when the reports don't contain the answer.
+
 -The Streamlit app is query-only: it does not provide file uploads or automatically index reports when it starts.
 
 ## Tech Stack
