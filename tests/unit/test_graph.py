@@ -36,6 +36,79 @@ def _store(*documents: Document) -> Mock:
     return store
 
 
+def test_extracts_financial_facts_from_original_natural_language_reports() -> None:
+    alpha = Document(
+        page_content=(
+            "Alpha Traders reported revenue of ₹480 crore in FY2024, compared "
+            "to ₹400 crore in FY2023. Net profit for FY2024 was ₹48 crore, "
+            "down from ₹50 crore in FY2023. The decline in profit was mainly "
+            "due to a sharp increase in raw material costs."
+        ),
+        metadata={"company": "alpha_traders", "source": "alpha_traders.txt"},
+    )
+    beta = Document(
+        page_content=(
+            "Beta Foods reported revenue of ₹300 crore in FY2024, up from "
+            "₹250 crore in FY2023. Net profit rose to ₹36 crore from ₹25 crore "
+            "in the previous year. Growth was driven by the launch of three "
+            "new products."
+        ),
+        metadata={"company": "beta_foods", "source": "beta_foods.txt"},
+    )
+
+    facts = graph_module._extract_report_facts([alpha, beta])
+    facts_by_company = {fact["company_key"]: fact for fact in facts}
+
+    assert facts_by_company["alpha_traders"]["revenue_fy2023"] == 400
+    assert facts_by_company["alpha_traders"]["revenue_fy2024"] == 480
+    assert facts_by_company["alpha_traders"]["net_profit_fy2023"] == 50
+    assert facts_by_company["alpha_traders"]["net_profit_fy2024"] == 48
+    assert facts_by_company["beta_foods"]["revenue_fy2023"] == 250
+    assert facts_by_company["beta_foods"]["revenue_fy2024"] == 300
+    assert facts_by_company["beta_foods"]["net_profit_fy2023"] == 25
+    assert facts_by_company["beta_foods"]["net_profit_fy2024"] == 36
+
+
+def test_extracts_financial_facts_from_existing_labelled_format() -> None:
+    report = Document(
+        page_content=(
+            "FY2023 Revenue: ₹400 crore\n"
+            "FY2024 Revenue: ₹480 crore\n"
+            "FY2023 Net Profit: ₹50 crore\n"
+            "FY2024 Net Profit: ₹48 crore"
+        ),
+        metadata={"company": "alpha_traders", "source": "alpha_traders.txt"},
+    )
+
+    facts = graph_module._extract_report_facts([report])[0]
+
+    assert facts["revenue_fy2023"] == 400
+    assert facts["revenue_fy2024"] == 480
+    assert facts["net_profit_fy2023"] == 50
+    assert facts["net_profit_fy2024"] == 48
+
+
+@pytest.mark.parametrize(
+    ("text", "year", "metric"),
+    [
+        ("No financial figures are stated.", 2024, "Revenue"),
+        ("FY2024 Revenue is not available.", 2024, "Revenue"),
+        (
+            "Revenue was ₹300 crore in FY2024, but later revised to "
+            "₹310 crore in FY2024.",
+            2024,
+            "Revenue",
+        ),
+    ],
+)
+def test_amount_extraction_returns_none_for_missing_or_ambiguous_figures(
+    text: str,
+    year: int,
+    metric: str,
+) -> None:
+    assert graph_module._extract_amount(text, year, metric) is None
+
+
 def _llm(*responses: str) -> Mock:
     model = Mock()
     model.invoke.side_effect = [AIMessage(content=response) for response in responses]

@@ -41,6 +41,7 @@ class ReportFacts(TypedDict):
     source: str
     revenue_fy2023: float | None
     revenue_fy2024: float | None
+    net_profit_fy2023: float | None
     net_profit_fy2024: float | None
 
 
@@ -162,13 +163,104 @@ def _report_name(document: Document) -> str:
 
 
 def _extract_amount(text: str, year: int, metric: str) -> float | None:
-    """Extract one labelled FY amount from report text."""
-    pattern = re.compile(
+    """Extract one unambiguous labelled or prose FY amount from report text."""
+    labelled_pattern = re.compile(
         rf"\bFY\s*{year}\s+{metric}\s*:\s*₹?\s*([\d,]+(?:\.\d+)?)",
         re.IGNORECASE,
     )
-    match = pattern.search(text)
-    return float(match.group(1).replace(",", "")) if match else None
+    labelled_values = {
+        float(match.group(1).replace(",", ""))
+        for match in labelled_pattern.finditer(text)
+    }
+    if labelled_values:
+        return next(iter(labelled_values)) if len(labelled_values) == 1 else None
+
+    metric_pattern = re.compile(
+        r"\b" + r"\s+".join(re.escape(part) for part in metric.split()) + r"\b",
+        re.IGNORECASE,
+    )
+    explicit_values: set[float] = set()
+    amount_pattern = re.compile(r"₹\s*([\d,]+(?:\.\d+)?)")
+    for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+        if not metric_pattern.search(sentence):
+            continue
+        all_mentions = [
+            (match.start(), match.end(), match.group().lower())
+            for match in re.finditer(
+                r"\b(?:revenue|net\s+profit)\b", sentence, re.IGNORECASE
+            )
+        ]
+        for year_match in re.finditer(rf"\bFY\s*{year}\b", sentence, re.IGNORECASE):
+            nearest_metric = min(
+                all_mentions,
+                key=lambda mention: min(
+                    abs(mention[0] - year_match.end()),
+                    abs(year_match.start() - mention[1]),
+                ),
+                default=None,
+            )
+            if nearest_metric is None or nearest_metric[2] != metric.lower():
+                continue
+
+            preceding_amounts: list[tuple[int, float]] = []
+            following_amounts: list[tuple[int, float]] = []
+            for amount_match in amount_pattern.finditer(sentence):
+                if amount_match.end() <= year_match.start():
+                    distance = year_match.start() - amount_match.end()
+                    if distance <= 48:
+                        preceding_amounts.append(
+                            (
+                                distance,
+                                float(amount_match.group(1).replace(",", "")),
+                            )
+                        )
+                elif amount_match.start() >= year_match.end():
+                    distance = amount_match.start() - year_match.end()
+                    if distance <= 48:
+                        following_amounts.append(
+                            (
+                                distance,
+                                float(amount_match.group(1).replace(",", "")),
+                            )
+                        )
+                else:
+                    continue
+            nearby_amounts = preceding_amounts or following_amounts
+            if nearby_amounts:
+                nearest_distance = min(distance for distance, _ in nearby_amounts)
+                explicit_values.update(
+                    value
+                    for distance, value in nearby_amounts
+                    if distance == nearest_distance
+                )
+
+    if explicit_values:
+        return next(iter(explicit_values)) if len(explicit_values) == 1 else None
+
+    report_years = [
+        int(match.group(1))
+        for match in re.finditer(r"\bFY\s*(\d{4})\b", text, re.IGNORECASE)
+    ]
+    if report_years:
+        report_year = max(report_years)
+        if year in {report_year, report_year - 1}:
+            implicit_previous_year_pattern = re.compile(
+                rf"\b(?:rose|increased|grew|climbed|improved)\s+to\s+"
+                rf"₹\s*([\d,]+(?:\.\d+)?)[^.!?]*?\bfrom\s+"
+                rf"₹\s*([\d,]+(?:\.\d+)?)[^.!?]*?\bprevious year\b",
+                re.IGNORECASE,
+            )
+            implicit_values: set[float] = set()
+            for sentence in re.split(r"(?<=[.!?])\s+|\n+", text):
+                if not metric_pattern.search(sentence):
+                    continue
+                for match in implicit_previous_year_pattern.finditer(sentence):
+                    amount = match.group(1 if year == report_year else 2)
+                    implicit_values.add(float(amount.replace(",", "")))
+            if implicit_values:
+                return next(iter(implicit_values)) if len(implicit_values) == 1 else None
+
+    return None
 
 
 def _extract_report_facts(documents: list[Document]) -> list[ReportFacts]:
@@ -198,6 +290,7 @@ def _extract_report_facts(documents: list[Document]) -> list[ReportFacts]:
                 source=source,
                 revenue_fy2023=_extract_amount(text, 2023, "Revenue"),
                 revenue_fy2024=_extract_amount(text, 2024, "Revenue"),
+                net_profit_fy2023=_extract_amount(text, 2023, "Net Profit"),
                 net_profit_fy2024=_extract_amount(text, 2024, "Net Profit"),
             )
         )

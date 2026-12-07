@@ -1,14 +1,3 @@
-# Beta Foods Ltd – Financial Report
+Report 2: Beta Foods Ltd (FY2024)
 
-Financial Year: 2024
-
-## Revenue
-- FY2024 Revenue: ₹300 crore
-- FY2023 Revenue: ₹250 crore
-
-## Net Profit
-- FY2024 Net Profit: ₹36 crore
-- FY2023 Net Profit: ₹25 crore
-
-## Business Performance
-The company's growth was driven by the launch of three new products.
+Beta Foods reported revenue of ₹300 crore in FY2024, up from ₹250 crore in FY2023. Net profit rose to ₹36 crore from ₹25 crore in the previous year. Growth was driven by the launch of three new products.

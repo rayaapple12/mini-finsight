@@ -2,6 +2,7 @@
 
 import html
 import logging
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -275,7 +276,7 @@ def _required_document_amount(
 
 
 def _extract_business_performance(document: Document) -> str:
-    """Return the report's Business Performance section without rewriting it."""
+    """Return the report's business explanation without rewriting it."""
     lines = document.page_content.splitlines()
     section_start = next(
         (
@@ -287,8 +288,23 @@ def _extract_business_performance(document: Document) -> str:
         None,
     )
     if section_start is None:
-        source = document.metadata.get("source", "unknown report")
-        raise ValueError(f"Business Performance section is missing from {source}")
+        report_text = " ".join(line.strip() for line in lines if line.strip())
+        explanation_markers = re.compile(
+            r"\b(?:due to|driven by|because of|caused by|owing to|"
+            r"attributed to|resulted from|as a result of)\b",
+            re.IGNORECASE,
+        )
+        explanation = " ".join(
+            sentence.strip()
+            for sentence in re.split(r"(?<=[.!?])\s+", report_text)
+            if explanation_markers.search(sentence)
+        )
+        if not explanation:
+            source = document.metadata.get("source", "unknown report")
+            raise ValueError(
+                f"Business performance explanation is missing from {source}"
+            )
+        return explanation
 
     section_lines: list[str] = []
     for line in lines[section_start + 1 :]:

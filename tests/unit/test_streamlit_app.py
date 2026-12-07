@@ -1,10 +1,78 @@
+import pytest
 from langchain_core.documents import Document
 
 from graph import FALLBACK_ANSWER
 from streamlit_app import (
     _assistant_message_from_result,
+    _extract_business_performance,
     _serialize_evidence_documents,
 )
+
+
+@pytest.mark.parametrize(
+    ("report", "expected"),
+    [
+        (
+            "Report 1: Alpha Traders Pvt Ltd (FY2024)\n\n"
+            "Alpha Traders reported revenue of ₹480 crore in FY2024, compared "
+            "to ₹400 crore in FY2023. Net profit for FY2024 was ₹48 crore, "
+            "down from ₹50 crore in FY2023. The decline in profit was mainly "
+            "due to a sharp increase in raw material costs.",
+            "The decline in profit was mainly due to a sharp increase in raw "
+            "material costs.",
+        ),
+        (
+            "Report 2: Beta Foods Ltd (FY2024)\n\n"
+            "Beta Foods reported revenue of ₹300 crore in FY2024, up from "
+            "₹250 crore in FY2023. Net profit rose to ₹36 crore from ₹25 crore "
+            "in the previous year. Growth was driven by the launch of three "
+            "new products.",
+            "Growth was driven by the launch of three new products.",
+        ),
+    ],
+)
+def test_extracts_business_explanation_from_original_report_paragraphs(
+    report: str,
+    expected: str,
+) -> None:
+    document = Document(
+        page_content=report,
+        metadata={"source": "natural_language_report.txt"},
+    )
+
+    assert _extract_business_performance(document) == expected
+
+
+def test_extract_business_performance_keeps_labelled_section_compatibility() -> None:
+    document = Document(
+        page_content=(
+            "# Alpha Traders Pvt Ltd - Financial Report\n"
+            "## Business Performance\n"
+            "The decline was mainly due to higher costs."
+        ),
+        metadata={"source": "alpha_traders.txt"},
+    )
+
+    assert (
+        _extract_business_performance(document)
+        == "The decline was mainly due to higher costs."
+    )
+
+
+def test_extract_business_performance_reports_missing_explanation() -> None:
+    document = Document(
+        page_content=(
+            "Alpha Traders reported revenue of ₹480 crore in FY2024. "
+            "Net profit was ₹48 crore."
+        ),
+        metadata={"source": "alpha_traders.txt"},
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="Business performance explanation is missing from alpha_traders.txt",
+    ):
+        _extract_business_performance(document)
 
 
 def test_serialize_evidence_includes_report_attribution_and_passage() -> None:
